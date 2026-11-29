@@ -8,22 +8,16 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
-import java.util.ArrayList;
-import java.util.List;
-
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
-
-    private static Field[] ghostmode$armorFields;
 
     @Inject(
         method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V",
@@ -42,31 +36,23 @@ public abstract class LivingEntityRendererMixin {
         }
     }
 
+    /** Variante 1: Methode fuer die Modell-Farbe. */
     @Inject(method = "getModelTint", at = @At("RETURN"), cancellable = true, require = 0)
     private void ghostmode$tint(LivingEntityRenderState state, CallbackInfoReturnable<Integer> cir) {
         if (((GhostRenderState) state).ghostmode$isGhost()) {
-            if (GhostConfig.hideArmor) ghostmode$hideArmor(state);
             cir.setReturnValue(GhostConfig.ghostColor());
         }
     }
 
-    private static void ghostmode$hideArmor(Object state) {
-        try {
-            if (ghostmode$armorFields == null) {
-                List<Field> list = new ArrayList<>();
-                for (Class<?> c = state.getClass(); c != null; c = c.getSuperclass()) {
-                    for (Field f : c.getDeclaredFields()) {
-                        String n = f.getName().toLowerCase();
-                        if (f.getType() == ItemStack.class && !Modifier.isStatic(f.getModifiers())
-                                && (n.contains("head") || n.contains("chest") || n.contains("legs") || n.contains("feet"))) {
-                            f.setAccessible(true);
-                            list.add(f);
-                        }
-                    }
-                }
-                ghostmode$armorFields = list.toArray(new Field[0]);
-            }
-            for (Field f : ghostmode$armorFields) f.set(state, ItemStack.EMPTY);
-        } catch (Throwable ignored) { }
+    /** Variante 2: der feste Vanilla-Wert 0x26FFFFFF (15 %) als Zahl im Code. */
+    @ModifyConstant(method = "submit", constant = @Constant(intValue = 654311423), require = 0)
+    private int ghostmode$alphaInt(int original) {
+        return GhostConfig.ghostColor();
+    }
+
+    /** Variante 3: der feste Vanilla-Wert 0.15 als Kommazahl im Code. */
+    @ModifyConstant(method = "submit", constant = @Constant(floatValue = 0.15F), require = 0)
+    private float ghostmode$alphaFloat(float original) {
+        return GhostConfig.ghostOpacity / 100.0F;
     }
 }
