@@ -1,0 +1,65 @@
+package dev.ghostmode;
+
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+
+public class GhostConfigScreen extends Screen {
+    private static final int[] TIMES = {5, 10, 15, 30, 60};
+    private static final int[] OPACITIES = {20, 30, 45, 60, 80};
+    private final Screen parent;
+
+    public GhostConfigScreen(Screen parent) {
+        super(Component.literal("Ghost Mode"));
+        this.parent = parent;
+    }
+
+    private static int next(int[] arr, int cur) {
+        for (int i = 0; i < arr.length; i++) if (arr[i] == cur) return arr[(i + 1) % arr.length];
+        return arr[0];
+    }
+
+    private static Component toggleLabel() { return Component.literal("Ghost Mode: " + (GhostConfig.enabled ? "AN" : "AUS")); }
+    private static Component timeLabel() { return Component.literal("Kampf-Dauer: " + GhostConfig.combatSeconds + "s"); }
+    private static Component opacityLabel() { return Component.literal("Geister-Deckkraft: " + GhostConfig.ghostOpacity + "%"); }
+    private static Component tintLabel() { return Component.literal("Tuerkiser Farbton: " + (GhostConfig.tint ? "AN" : "AUS")); }
+
+    @Override
+    protected void init() {
+        int cx = this.width / 2;
+        int y = this.height / 4;
+
+        this.addRenderableOnly(new StringWidget(cx - 100, y - 30, 200, 12, Component.literal("Ghost Mode"), this.font));
+
+        this.addRenderableWidget(Button.builder(toggleLabel(), b -> {
+            GhostConfig.enabled = !GhostConfig.enabled;
+            b.setMessage(toggleLabel()); GhostConfig.save();
+        }).bounds(cx - 100, y, 200, 20).build());
+
+        this.addRenderableWidget(Button.builder(timeLabel(), b -> {
+            GhostConfig.combatSeconds = next(TIMES, GhostConfig.combatSeconds);
+            b.setMessage(timeLabel()); GhostConfig.save();
+        }).bounds(cx - 100, y + 26, 200, 20).build());
+
+        this.addRenderableWidget(Button.builder(opacityLabel(), b -> {
+            GhostConfig.ghostOpacity = next(OPACITIES, GhostConfig.ghostOpacity);
+            b.setMessage(opacityLabel()); GhostConfig.save();
+        }).bounds(cx - 100, y + 52, 200, 20).build());
+
+        this.addRenderableWidget(Button.builder(tintLabel(), b -> {
+            GhostConfig.tint = !GhostConfig.tint;
+            b.setMessage(tintLabel()); GhostConfig.save();
+        }).bounds(cx - 100, y + 78, 200, 20).build());
+
+        this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> this.onClose())
+                .bounds(cx - 100, this.height - 40, 200, 20).build());
+    }
+
+    @Override
+    public void onClose() {
+        GhostConfig.save();
+        this.minecraft.setScreen(parent);
+    }
+}

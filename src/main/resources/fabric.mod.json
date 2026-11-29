@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "ghostmode",
+  "version": "${version}",
+  "name": "Ghost Mode",
+  "description": "Macht Spieler, mit denen du nicht im Kampf bist, zu durchsichtigen Geistern. Gegner im Kampf bleiben normal sichtbar.",
+  "authors": ["you"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.ghostmode.GhostModeMod"],
+    "modmenu": ["dev.ghostmode.ModMenuIntegration"]
+  },
+  "mixins": ["ghostmode.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.1",
+    "minecraft": "26.2.*",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": { "modmenu": "*" }
+}
