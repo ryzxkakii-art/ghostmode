@@ -6,6 +6,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+
 public class GhostConfigScreen extends Screen {
     private static final int[] TIMES = {5, 10, 15, 30, 60};
     private static final int[] OPACITIES = {20, 30, 45, 60, 80};
@@ -60,6 +63,37 @@ public class GhostConfigScreen extends Screen {
     @Override
     public void onClose() {
         GhostConfig.save();
-        this.minecraft.setScreen(parent);
+        try {
+            Object target = this.minecraft;
+            Method m = findSetScreen(target.getClass());
+            if (m == null) {
+                for (Field f : target.getClass().getDeclaredFields()) {
+                    Method mm = findSetScreen(f.getType());
+                    if (mm != null) {
+                        f.setAccessible(true);
+                        Object inner = f.get(target);
+                        if (inner != null) { target = inner; m = mm; break; }
+                    }
+                }
+            }
+            if (m != null) {
+                m.setAccessible(true);
+                m.invoke(target, parent);
+                return;
+            }
+        } catch (Throwable t) {
+            t.printStackTrace();
+        }
+        super.onClose();
+    }
+
+    private static Method findSetScreen(Class<?> c) {
+        for (Method m : c.getMethods()) {
+            if (m.getName().equals("setScreen") && m.getParameterCount() == 1
+                    && m.getParameterTypes()[0].isAssignableFrom(Screen.class)) {
+                return m;
+            }
+        }
+        return null;
     }
 }
