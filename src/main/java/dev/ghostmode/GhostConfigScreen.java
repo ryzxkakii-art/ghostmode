@@ -11,7 +11,6 @@ import java.lang.reflect.Method;
 
 public class GhostConfigScreen extends Screen {
     private static final int[] TIMES = {5, 10, 15, 30, 60};
-    private static final int[] OPACITIES = {10, 15, 20, 30, 45};
     private final Screen parent;
 
     public GhostConfigScreen(Screen parent) {
@@ -19,14 +18,20 @@ public class GhostConfigScreen extends Screen {
         this.parent = parent;
     }
 
-    private static int next(int[] arr, int cur) {
-        for (int i = 0; i < arr.length; i++) if (arr[i] == cur) return arr[(i + 1) % arr.length];
-        return arr[0];
+    private static int nextTime(int cur) {
+        for (int i = 0; i < TIMES.length; i++) if (TIMES[i] == cur) return TIMES[(i + 1) % TIMES.length];
+        return TIMES[0];
+    }
+
+    /** 10, 20, 30 ... 100, danach wieder 10. */
+    private static int nextOpacity(int cur) {
+        if (cur >= 100) return 10;
+        return ((cur / 10) + 1) * 10;
     }
 
     private static Component toggleLabel() { return Component.literal("Ghost Mode: " + (GhostConfig.enabled ? "AN" : "AUS")); }
     private static Component timeLabel() { return Component.literal("Kampf-Dauer: " + GhostConfig.combatSeconds + "s"); }
-    private static Component opacityLabel() { return Component.literal("Geister-Deckkraft: " + GhostConfig.ghostOpacity + "%"); }
+    private static Component opacityLabel() { return Component.literal("Geister-Deckkraft: " + GhostConfig.ghostOpacity + "% (max 100%)"); }
     private static Component armorLabel() { return Component.literal("Ruestung bei Geistern: " + (GhostConfig.hideArmor ? "Versteckt" : "Normal")); }
 
     @Override
@@ -34,7 +39,7 @@ public class GhostConfigScreen extends Screen {
         int cx = this.width / 2;
         int y = this.height / 4;
 
-        this.addRenderableOnly(new StringWidget(cx - 100, y - 30, 200, 12, Component.literal("Ghost Mode"), this.font));
+        this.addRenderableOnly(new StringWidget(cx - 100, y - 30, 200, 12, Component.literal("Ghost Mode - Version 3"), this.font));
 
         this.addRenderableWidget(Button.builder(toggleLabel(), b -> {
             GhostConfig.enabled = !GhostConfig.enabled;
@@ -42,12 +47,12 @@ public class GhostConfigScreen extends Screen {
         }).bounds(cx - 100, y, 200, 20).build());
 
         this.addRenderableWidget(Button.builder(timeLabel(), b -> {
-            GhostConfig.combatSeconds = next(TIMES, GhostConfig.combatSeconds);
+            GhostConfig.combatSeconds = nextTime(GhostConfig.combatSeconds);
             b.setMessage(timeLabel()); GhostConfig.save();
         }).bounds(cx - 100, y + 26, 200, 20).build());
 
         this.addRenderableWidget(Button.builder(opacityLabel(), b -> {
-            GhostConfig.ghostOpacity = next(OPACITIES, GhostConfig.ghostOpacity);
+            GhostConfig.ghostOpacity = nextOpacity(GhostConfig.ghostOpacity);
             b.setMessage(opacityLabel()); GhostConfig.save();
         }).bounds(cx - 100, y + 52, 200, 20).build());
 
